@@ -1,0 +1,15 @@
+# Configuração do deploy no Railway (serviço do backend).
+# No painel do serviço: Settings > Root Directory = /backend
+# e Settings > Config-as-code > Railway Config File = /backend/railway.toml
+
+[build]
+builder = "DOCKERFILE"
+dockerfilePath = "Dockerfile"
+
+[deploy]
+healthcheckPath = "/health"
+healthcheckTimeout = 120
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 5
+# Uma réplica só: o agendador da coleta roda dentro da API.
+numReplicas = 1
