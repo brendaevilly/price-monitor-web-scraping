@@ -3,8 +3,9 @@ import axios from 'axios';
 const CHAVE_SESSAO = 'auth'; // mesma chave usada no AuthContext
 
 const api = axios.create({
-  
-  baseURL: import.meta.env.VITE_API_URL ?? '/api',
+  // Produção (Vercel): VITE_API_URL = URL do backend no Railway.
+  // Local/Docker: vazio, e o proxy do Vite leva /api até o backend.
+  baseURL: (import.meta.env.VITE_API_URL || '/api').replace(/\/+$/, ''),
   timeout: 5000,
 });
 
