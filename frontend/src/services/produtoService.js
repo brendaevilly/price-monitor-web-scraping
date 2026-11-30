@@ -1,27 +1,5 @@
 import api from './api';
 
-export async function buscarHistorico(produtoId) {
-  const response = await api.get(`/produtos/${produtoId}/historico`);
-  return response.data;
-}
-
-export async function buscarAnalise(produtoId, janelaDias) {
-  const response = await api.get(`/produtos/${produtoId}/analise`, {
-    params: janelaDias === undefined || janelaDias === null ? undefined : { janela_dias: janelaDias },
-  });
-  return response.data;
-}
-
-// Classificações do UC11 (Comparar Preços e Identificar Queda), na ordem de gravidade.
-// As chaves são exatamente os valores devolvidos por GET /produtos/{id}/analise.
-export const CLASSIFICACAO_UC11 = {
-  sem_dados: { rotulo: 'Sem dados suficientes', faixa: 'histórico insuficiente para classificar' },
-  sem_queda: { rotulo: 'Sem queda', faixa: 'redução inferior a 5%' },
-  pequena_queda: { rotulo: 'Pequena queda', faixa: 'redução entre 5% e 9%' },
-  queda_relevante: { rotulo: 'Queda relevante', faixa: 'redução entre 10% e 19%' },
-  grande_queda: { rotulo: 'Grande queda', faixa: 'redução igual ou superior a 20%' },
-};
-
 // ---- UC04: cadastrar produto monitorado ----
 
 // Erro padronizado para a tela: { message, status, campos: { nome|url|loja|preco: msg } }
@@ -47,6 +25,19 @@ function traduzirErro(error) {
 
   if (status === 401) return new ProdutoError('Sua sessão expirou. Entre novamente.', { status });
 
+  const CAMPO_POR_NOME = { nome: 'nome', 'URL do produto': 'url', loja: 'loja', 'domínio': 'loja', 'preço-alvo': 'preco' };
+
+  if (Array.isArray(data?.erros)) {
+    const campos = {};
+    for (const e of data.erros) {
+      const campo = CAMPO_POR_NOME[e.campo];
+      if (campo && !campos[campo]) campos[campo] = e.mensagem;
+    }
+    const message = Object.keys(campos).length
+      ? 'Corrija os campos destacados.'
+      : (typeof detail === 'string' ? detail : 'Dados inválidos.');
+    return new ProdutoError(message, { status, campos });
+  }
   // 422 do Pydantic: lista de { loc: ['body', 'url_produto'], msg }
   if (Array.isArray(detail)) {
     const campos = {};
@@ -98,6 +89,28 @@ export const criarProduto = (token, { nome, urlProduto, lojaId, precoAlvo }) =>
         nome,
         url_produto: urlProduto,
         loja_id: lojaId,
+        ...(precoAlvo != null ? { preco_alvo: precoAlvo.toFixed(2) } : {}),
+      },
+      auth(token)
+    )
+  );
+
+// ---- Issue #104: o mesmo produto em várias lojas ----
+
+// Comparativo do produto entre as lojas que o usuário monitora (mais barata primeiro).
+export const compararLojas = (token, produtoId) =>
+  chamar(api.get(`/produtos/${produtoId}/lojas`, auth(token)));
+
+// Monitora o mesmo produto em mais uma loja. nome e precoAlvo são opcionais:
+// o backend herda os do produto original.
+export const adicionarLojaAoProduto = (token, produtoId, { urlProduto, lojaId, nome, precoAlvo }) =>
+  chamar(
+    api.post(
+      `/produtos/${produtoId}/lojas`,
+      {
+        url_produto: urlProduto,
+        loja_id: lojaId,
+        ...(nome ? { nome } : {}),
         ...(precoAlvo != null ? { preco_alvo: precoAlvo.toFixed(2) } : {}),
       },
       auth(token)

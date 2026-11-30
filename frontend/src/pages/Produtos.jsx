@@ -162,6 +162,7 @@ function Produtos() {
                   <th scope="col">Preço-alvo</th>
                   <th scope="col">Status do alerta</th>
                   <th scope="col">Página</th>
+                  <th scope="col">Lojas</th>
                 </tr>
               </thead>
               <tbody>
@@ -189,6 +190,9 @@ function Produtos() {
                         {produto.url_produto ? (
                           <a className="relatorio-link" href={produto.url_produto} target="_blank" rel="noreferrer">Ver na loja</a>
                         ) : '—'}
+                      </td>
+                      <td>
+                        <Link className="relatorio-link" to={`/produtos/${produto.produto_id}/lojas`}>Comparar lojas</Link>
                       </td>
                     </tr>
                   );

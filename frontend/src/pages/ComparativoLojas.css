@@ -1,0 +1,54 @@
+.comparativo-resumo {
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  background: var(--superficie);
+}
+
+.oferta-melhor td {
+  background: #f1faf4;
+}
+
+.comparativo-form {
+  display: grid;
+  gap: 14px;
+  max-width: 520px;
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1px solid var(--borda);
+}
+
+.comparativo-form h3 {
+  margin: 0;
+}
+
+.comparativo-campo {
+  display: grid;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.comparativo-campo input {
+  padding: 10px 12px;
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  background: var(--superficie);
+  color: var(--texto);
+  font: inherit;
+  font-weight: 400;
+}
+
+.comparativo-campo input[aria-invalid='true'] {
+  border-color: #c0392b;
+}
+
+.comparativo-erro {
+  color: #c0392b;
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+
+.comparativo-form .btn-primario {
+  justify-self: start;
+}
