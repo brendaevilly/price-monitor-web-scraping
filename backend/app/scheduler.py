@@ -84,7 +84,9 @@ def iniciar_agendador(
         executar_no_startup = settings.COLETA_SCHEDULER_EXECUTAR_NO_STARTUP
 
     trigger = _montar_trigger(intervalo_minutos, intervalo_segundos)
-    proxima = datetime.now(timezone.utc) if executar_no_startup else None
+    # next_run_time=None PAUSA o job no APScheduler (nunca executa). Só informamos o
+    # parâmetro quando queremos rodar já no startup; senão o gatilho calcula a próxima.
+    extras = {"next_run_time": datetime.now(timezone.utc)} if executar_no_startup else {}
     scheduler.add_job(
         job_func or executar_coleta_periodica,
         trigger=trigger,
@@ -92,7 +94,11 @@ def iniciar_agendador(
         replace_existing=True,
         max_instances=1,
         coalesce=True,
-        next_run_time=proxima,
+        # Sem isto o padrão é 1 s: se o container atrasar o disparo (Docker no Windows,
+        # PC em repouso, CPU ocupada) o APScheduler descarta a execução e nenhuma coleta
+        # acontece ("Run time of job ... was missed"). None = executa sempre, mesmo atrasada.
+        misfire_grace_time=None,
+        **extras,
     )
     if not scheduler.running:
         scheduler.start()
