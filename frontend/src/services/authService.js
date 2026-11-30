@@ -58,12 +58,8 @@ function traduzirErro(error, contexto) {
 
   // Validação do Pydantic (e-mail malformado, campo faltando, senha curta...)
   if (status === 422 || status === 400) {
-    return new AuthError(
-      'Dados inválidos. Verifique nome, e-mail e senha.',
-      'DADOS_INVALIDOS',
-      status
-    );
-  }
+    return new AuthError(detalhe || 'Dados inválidos. Verifique nome, e-mail e senha.', 'DADOS_INVALIDOS', status);
+  } 
 
   // 502/5xx: o detail pode conter texto interno do Supabase, então não exibimos
   if (status >= 500) {

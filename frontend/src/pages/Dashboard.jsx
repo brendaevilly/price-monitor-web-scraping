@@ -9,7 +9,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import AnaliseDetalhe from '../components/AnaliseDetalhe';
 import {
@@ -418,6 +418,7 @@ function PainelDetalhe({ produto, detalhe, periodo, onAtualizar, onPedirRemocao 
 
 function Dashboard() {
   const { usuario, sair } = useAuth();
+  const navigate = useNavigate();
 
   const [carga, setCarga] = useState({ carregando: true, erro: null, avisoResumo: null });
   const [produtos, setProdutos] = useState([]);
@@ -967,6 +968,16 @@ function Dashboard() {
                                         }}
                                       >
                                         Ver histórico
+                                      </button>
+                                      <button
+                                        type="button"
+                                        role="menuitem"
+                                        onClick={() => {
+                                          setMenuAberto(null);
+                                          navigate(`/produtos/${p.produto_id}/lojas`);
+                                        }}
+                                      >
+                                        Comparar lojas
                                       </button>
                                       <button
                                         type="button"

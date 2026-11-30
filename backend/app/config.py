@@ -27,13 +27,16 @@ class Settings:
     SUPABASE_SECRET_KEY: str = _env("SUPABASE_SECRET_KEY")
 
     # Origens do frontend autorizadas a chamar a API pelo navegador (separadas por vírgula).
+    # A barra final é removida: o navegador manda a origem sem ela ("https://x.vercel.app").
     CORS_ORIGINS: list[str] = [
-        o.strip()
+        o.strip().rstrip("/")
         for o in os.getenv(
             "CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"
         ).split(",")
         if o.strip()
     ]
+    # Opcional: regex de origens extras, ex.: r"https://.*\.vercel\.app" para os previews da Vercel.
+    CORS_ORIGIN_REGEX: str = _env("CORS_ORIGIN_REGEX")
 
     # RNF08 — intervalo mínimo entre requisições e limite de tentativas do robô
     COLETA_INTERVALO_MINIMO_SEGUNDOS: float = float(

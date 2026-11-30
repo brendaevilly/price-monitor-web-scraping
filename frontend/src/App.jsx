@@ -7,6 +7,7 @@ import Cadastro from './pages/Cadastro';
 import Dashboard from './pages/Dashboard';
 import CadastrarProduto from './pages/Cadastrarproduto';
 import Produtos from './pages/Produtos';
+import ComparativoLojas from './pages/ComparativoLojas';
 import Alertas from './pages/Alertas';
 
 function App() {
@@ -24,6 +25,7 @@ function App() {
             <Route element={<AppLayout />}>
               <Route path="/produtos" element={<Produtos />} />
               <Route path="/produtos/novo" element={<CadastrarProduto />} />
+              <Route path="/produtos/:produtoId/lojas" element={<ComparativoLojas />} />
               <Route path="/alertas" element={<Alertas />} />
             </Route>
           </Route>
