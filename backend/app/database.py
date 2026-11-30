@@ -1,7 +1,7 @@
 
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker, declarative_base
-from supabase import create_client, Client
+from supabase import Client, ClientOptions, create_client
 
 from app.config import settings
 
@@ -34,4 +34,24 @@ if not settings.SUPABASE_URL or not settings.SUPABASE_SECRET_KEY:
         "(Project Settings > API no painel do Supabase)."
     )
 
-supabase: Client = create_client(settings.SUPABASE_URL, settings.SUPABASE_SECRET_KEY)
+def _opcoes_sem_sessao() -> ClientOptions:
+    return ClientOptions(auto_refresh_token=False, persist_session=False)
+
+
+# Cliente de ADMINISTRAÇÃO (cadastro, confirmação de e-mail, busca de e-mail para alertas).
+# Nunca faça login com ele: ao entrar, a biblioteca troca a chave secreta pelo token do
+# usuário em todos os cabeçalhos, e as chamadas admin passam a falhar com 403 "User not allowed".
+supabase: Client = create_client(
+    settings.SUPABASE_URL, settings.SUPABASE_SECRET_KEY, options=_opcoes_sem_sessao()
+)
+
+
+def novo_cliente_login() -> Client:
+    """Cliente descartável para `sign_in_with_password`.
+
+    Um por login: a sessão do usuário fica só nele e não contamina o cliente admin
+    nem a sessão de outro usuário que esteja entrando ao mesmo tempo.
+    """
+    return create_client(
+        settings.SUPABASE_URL, settings.SUPABASE_SECRET_KEY, options=_opcoes_sem_sessao()
+    )

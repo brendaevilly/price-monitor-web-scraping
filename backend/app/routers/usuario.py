@@ -1,4 +1,3 @@
-
 import logging
 from uuid import UUID
 
@@ -6,7 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from app.database import get_db, supabase
+from app.database import get_db, novo_cliente_login, supabase
 from app.models.usuario import Usuario
 from app.schemas.usuario import LoginOut, UsuarioCreate, UsuarioLogin, UsuarioOut
 from app.utils.erros import eh_indisponibilidade, mascarar_email
@@ -100,7 +99,6 @@ def _criar_no_auth(email: str, senha: str):
         if "already" in mensagem or "registered" in mensagem or "exists" in mensagem:
             existente = _buscar_auth_por_email(email)
             if existente is not None:
-                _confirmar_email(existente.id)
                 return existente
             raise _conflito_email()
         logger.exception(
@@ -143,7 +141,9 @@ def cadastrar_usuario(dados: UsuarioCreate, db: Session = Depends(get_db)):
 
 
 def _entrar(email: str, senha: str):
-    return supabase.auth.sign_in_with_password({"email": email, "password": senha})
+    # Cliente descartável: o login troca a chave nos cabeçalhos do cliente, e se isso
+    # acontecesse no cliente admin as chamadas administrativas passariam a dar 403.
+    return novo_cliente_login().auth.sign_in_with_password({"email": email, "password": senha})
 
 
 @router.post(
@@ -166,23 +166,9 @@ def login(dados: UsuarioLogin, db: Session = Depends(get_db)):
             raise HTTPException(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=_MSG_INDISPONIVEL
             )
-        mensagem = str(exc).lower()
-        auth_existente = _buscar_auth_por_email(email_normalizado)
-        confirmado = bool(getattr(auth_existente, "email_confirmed_at", None)) if auth_existente else True
-        if auth_existente is not None and not confirmado:
-            _confirmar_email(auth_existente.id)
-            try:
-                auth_response = _entrar(email_normalizado, dados.senha)
-            except Exception:
-                logger.warning(
-                    "Falha de autenticação no login: e-mail não confirmado (%s).",
-                    mascarar_email(email_normalizado),
-                )
-                raise HTTPException(
-                    status_code=status.HTTP_403_FORBIDDEN,
-                    detail=_MSG_EMAIL_NAO_CONFIRMADO,
-                )
-        elif "email not confirmed" in mensagem:
+        # Nunca confirma o e-mail aqui: confirmar no login anularia a verificação
+        # de que o e-mail pertence a quem cadastrou (RNF03).
+        if "email not confirmed" in str(exc).lower():
             logger.warning(
                 "Falha de autenticação no login: e-mail não confirmado (%s).",
                 mascarar_email(email_normalizado),
@@ -191,15 +177,14 @@ def login(dados: UsuarioLogin, db: Session = Depends(get_db)):
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail=_MSG_EMAIL_NAO_CONFIRMADO,
             )
-        else:
-            logger.warning(
-                "Falha de autenticação no login: credenciais recusadas (%s).",
-                mascarar_email(email_normalizado),
-            )
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail=_MSG_CREDENCIAIS_INVALIDAS,
-            )
+        logger.warning(
+            "Falha de autenticação no login: credenciais recusadas (%s).",
+            mascarar_email(email_normalizado),
+        )
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail=_MSG_CREDENCIAIS_INVALIDAS,
+        )
 
     sessao = auth_response.session
     auth_user = auth_response.user

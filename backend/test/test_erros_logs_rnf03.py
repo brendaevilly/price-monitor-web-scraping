@@ -143,7 +143,9 @@ def test_cadastro_com_erro_inesperado_do_auth_nao_vaza_detalhe(publico):
 def test_login_com_auth_fora_do_ar_nao_diz_que_a_senha_esta_errada(publico):
     sb = MagicMock()
     sb.auth.sign_in_with_password.side_effect = httpx.ConnectError("sem rede")
-    with patch("app.routers.usuario.supabase", sb):
+    with patch("app.routers.usuario.supabase", sb), patch(
+        "app.routers.usuario.novo_cliente_login", return_value=sb
+    ):
         r = publico.post("/usuarios/login", json={"email": "a@b.com", "senha": SENHA})
     assert r.status_code == 503
     assert "incorretos" not in r.json()["detail"]
@@ -154,7 +156,9 @@ def test_login_com_senha_errada_registra_falha_sem_senha(publico, caplog):
     sb = MagicMock()
     sb.auth.sign_in_with_password.side_effect = Exception("Invalid login credentials")
     sb.auth.admin.list_users.return_value = MagicMock(users=[])
-    with patch("app.routers.usuario.supabase", sb):
+    with patch("app.routers.usuario.supabase", sb), patch(
+        "app.routers.usuario.novo_cliente_login", return_value=sb
+    ):
         r = publico.post("/usuarios/login", json={"email": "ana@gmail.com", "senha": SENHA})
     assert r.status_code == 401 and r.json()["detail"] == "E-mail ou senha incorretos."
     texto = caplog.text
